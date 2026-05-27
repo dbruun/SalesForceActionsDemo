@@ -1,0 +1,23 @@
+<template>
+    <lightning-card title="Salesforce Deployment Demo" icon-name="custom:custom63">
+        <div class="slds-p-around_medium">
+            <p class="slds-text-body_regular slds-m-bottom_small">
+                This component shows how the same source can be promoted through GitHub Actions and GitHub Environments.
+            </p>
+
+            <lightning-combobox
+                name="environment"
+                label="Target Environment"
+                value={selectedEnvironment}
+                placeholder="Choose an environment"
+                options={environmentOptions}
+                onchange={handleEnvironmentChange}>
+            </lightning-combobox>
+
+            <div class="slds-m-top_medium">
+                <p><strong>Status:</strong> {statusMessage}</p>
+                <p><strong>Deployment mode:</strong> {deploymentMode}</p>
+            </div>
+        </div>
+    </lightning-card>
+</template>

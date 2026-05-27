@@ -1,0 +1,15 @@
+{
+  "name": "salesforce-github-actions-demo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Demo repo showing Salesforce deployments driven by GitHub Actions and GitHub Environments.",
+  "scripts": {
+    "deploy:dev": "sf project deploy start --source-dir force-app --target-org dev --test-level NoTestRun",
+    "deploy:uat": "sf project deploy start --source-dir force-app --target-org uat --test-level RunLocalTests",
+    "deploy:prod": "sf project deploy start --source-dir force-app --target-org prod --test-level RunLocalTests",
+    "validate:prod": "sf project deploy validate --source-dir force-app --target-org prod --test-level RunLocalTests"
+  },
+  "devDependencies": {
+    "@salesforce/cli": "^2.96.0"
+  }
+}
