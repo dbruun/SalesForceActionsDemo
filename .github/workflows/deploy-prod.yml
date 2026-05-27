@@ -1,0 +1,40 @@
+name: Deploy to Prod
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64]
+    environment: prod
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Salesforce CLI
+        run: npm install -g @salesforce/cli
+
+      - name: Write JWT key
+        run: printf '%s' "${{ secrets.SF_JWT_KEY_B64 }}" | base64 --decode > server.key
+
+      - name: Authenticate to target org
+        run: |
+          sf org login jwt \
+            --client-id "${{ secrets.SF_CLIENT_ID }}" \
+            --jwt-key-file server.key \
+            --username "${{ secrets.SF_USERNAME }}" \
+            --instance-url "${{ secrets.SF_INSTANCE_URL }}" \
+            --alias target
+
+      - name: Deploy to prod
+        run: sf project deploy start --source-dir force-app --target-org target --test-level RunLocalTests --wait 30

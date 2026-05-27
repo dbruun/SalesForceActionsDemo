@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    A[Pull Request or Manual Trigger] --> B{Which pipeline?}
+    A[Push to develop or main] --> B{Which pipeline?}
     B --> C[GitHub-hosted Runner]
     B --> D[Self-hosted Runner]
 

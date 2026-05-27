@@ -1,29 +1,19 @@
 name: Salesforce Deployment
 
 on:
-  workflow_dispatch:
-    inputs:
-      target_environment:
-        description: Salesforce environment to deploy to
-        required: true
-        type: choice
-        options:
-          - dev
-          - uat
-          - prod
-      check_only:
-        description: Validate only without deploying
-        required: true
-        type: boolean
-        default: false
+  push:
+    branches:
+      - develop
+      - main
 
 permissions:
   contents: read
 
 jobs:
-  deploy:
+  deploy_dev:
+    if: github.event_name == 'push' && github.ref_name == 'develop'
     runs-on: [self-hosted, linux, x64]
-    environment: ${{ inputs.target_environment }}
+    environment: dev
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -48,27 +38,37 @@ jobs:
             --instance-url "${{ secrets.SF_INSTANCE_URL }}" \
             --alias target
 
-      - name: Pick test level
-        id: test_level
-        shell: bash
-        run: |
-          case "${{ inputs.target_environment }}" in
-            dev)
-              echo "level=NoTestRun" >> "$GITHUB_OUTPUT"
-              ;;
-            uat|prod)
-              echo "level=RunLocalTests" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "level=RunLocalTests" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
+      - name: Deploy to dev
+        run: sf project deploy start --source-dir force-app --target-org target --test-level NoTestRun --wait 30
 
-      - name: Validate or deploy
-        shell: bash
+  deploy_prod:
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: [self-hosted, linux, x64]
+    environment: prod
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Salesforce CLI
+        run: npm install -g @salesforce/cli
+
+      - name: Write JWT key
+        run: printf '%s' "${{ secrets.SF_JWT_KEY_B64 }}" | base64 --decode > server.key
+
+      - name: Authenticate to target org
         run: |
-          if [ "${{ inputs.check_only }}" = "true" ]; then
-            sf project deploy validate --source-dir force-app --target-org target --test-level "${{ steps.test_level.outputs.level }}" --wait 30
-          else
-            sf project deploy start --source-dir force-app --target-org target --test-level "${{ steps.test_level.outputs.level }}" --wait 30
-          fi
+          sf org login jwt \
+            --client-id "${{ secrets.SF_CLIENT_ID }}" \
+            --jwt-key-file server.key \
+            --username "${{ secrets.SF_USERNAME }}" \
+            --instance-url "${{ secrets.SF_INSTANCE_URL }}" \
+            --alias target
+
+      - name: Deploy to prod
+        run: sf project deploy start --source-dir force-app --target-org target --test-level RunLocalTests --wait 30
+
