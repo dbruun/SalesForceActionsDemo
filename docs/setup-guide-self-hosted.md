@@ -188,6 +188,3 @@ Use these workflows:
 
 Validation runs on pull requests. Deployments trigger automatically when code is pushed to the matching branch.
 
-## 6. Demo talk track
-
-The key message for this path is control: GitHub orchestrates the pipeline, but the job runs on infrastructure you own and manage.
